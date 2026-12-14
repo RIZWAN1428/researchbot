@@ -6,4 +6,7 @@ Nodes — functions that do work: search, read, summarize. Each takes state, ret
 Edges — the wiring. Normal edge = always A → B. Conditional edge = a routing function looks at state and returns the name of the next node — and that name can point backward. That return value is where the "agent decides its own control flow" happens. This is the brain.
 
 created , github and intialized. make gitinore and reaadme md....
-now **get** a running FastAPI server, 
+now **get** a running FastAPI server, we write main.py and check health server.
+now langgraph:- LangGraph state + our first node, State = the shared object that flows through the graph. Define it once as a TypedDict.
+Node = a plain function: takes the state, returns only the keys it changed. LangGraph merges that back into the state for us. We'll build a one-node graph that doesn't call the LLM yet — just to see state flow end to end. Next step we swap in Groq. 
+ 
