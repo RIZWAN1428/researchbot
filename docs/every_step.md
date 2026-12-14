@@ -9,4 +9,6 @@ created , github and intialized. make gitinore and reaadme md....
 now **get** a running FastAPI server, we write main.py and check health server.
 now langgraph:- LangGraph state + our first node, State = the shared object that flows through the graph. Define it once as a TypedDict.
 Node = a plain function: takes the state, returns only the keys it changed. LangGraph merges that back into the state for us. We'll build a one-node graph that doesn't call the LLM yet — just to see state flow end to end. Next step we swap in Groq. 
- 
+ now created agent.py toimplement state and node. now update the agent.py, include groq. in agent.py, Why langchain_groq, not langgraph_groq:-  They're two sister libraries with different jobs:-
+LangGraph = builds the flow — the steps and arrows. It does not talk to AI models.
+LangChain = the connectors — the part that actually talks to AI models and tools.
