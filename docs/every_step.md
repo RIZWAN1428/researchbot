@@ -5,3 +5,5 @@ State — one shared object that flows through everything (topic, queries, sourc
 Nodes — functions that do work: search, read, summarize. Each takes state, returns state changes.
 Edges — the wiring. Normal edge = always A → B. Conditional edge = a routing function looks at state and returns the name of the next node — and that name can point backward. That return value is where the "agent decides its own control flow" happens. This is the brain.
 
+created , github and intialized. make gitinore and reaadme md....
+now **get** a running FastAPI server, 
