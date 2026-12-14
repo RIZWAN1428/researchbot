@@ -4,17 +4,19 @@ from typing import TypedDict
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 from langgraph.graph import StateGraph, START, END
+from langchain_tavily import TavilySearch
 
 
 load_dotenv()                                   # read .env
 
 llm = ChatGroq(model="openai/gpt-oss-20b")  # the Groq model
-
+search_tool = TavilySearch(max_results=3)   # web search, 3 results per query
 
 # The shared state that flows through the graph
 class ResearchState(TypedDict):
     topic: str
     queries: list[str]
+    results: list[dict]      # search results land here
 
 # A node: reads state, returns ONLY what it changes
 #plan takes the box, adds the queries, gives it back.
@@ -29,6 +31,14 @@ def plan(state: ResearchState) -> dict:
     queries = [line.strip() for line in response.content.split("\n") if line.strip()]
     return {"queries": queries}
 
+#Tavily search
+def search(state: ResearchState) -> dict:
+    all_results = []
+    for query in state["queries"]:
+        hits = search_tool.invoke({"query": query})   # search Tavily
+        all_results.extend(hits["results"])
+    return {"results": all_results}
+
 #Build the graph
 #we tell it "every node in this graph reads and writes this state shape."
 #the tool you use to put the graph together. 
@@ -36,8 +46,10 @@ def plan(state: ResearchState) -> dict:
 builder = StateGraph(ResearchState)
 
 builder.add_node("plan", plan)
+builder.add_node("search", search)       
 builder.add_edge(START, "plan")   # entry
-builder.add_edge("plan", END)     # exit
+builder.add_edge("plan", "search")    # plan → search
+builder.add_edge("search", END)     # exit
 #Then compile() turns our plan into something you can actually run
 graph = builder.compile()
 
