@@ -17,6 +17,7 @@ class ResearchState(TypedDict):
     topic: str
     queries: list[str]
     results: list[dict]      # search results land here
+    summary: str  
 
 # A node: reads state, returns ONLY what it changes
 #plan takes the box, adds the queries, gives it back.
@@ -39,16 +40,33 @@ def search(state: ResearchState) -> dict:
         all_results.extend(hits["results"])
     return {"results": all_results}
 
+def summarize(state: ResearchState) -> dict:
+    # glue all source texts into one block
+    sources_text = ""
+    for r in state["results"]:
+        sources_text += f"Source: {r['url']}\n{r['content']}\n\n"
+
+    prompt = (
+        f"Topic: {state['topic']}\n\n"
+        f"Using only the sources below, write a clear structured summary. "
+        f"Cite the source URL in brackets after each claim.\n\n"
+        f"{sources_text}"
+    )
+    response = llm.invoke(prompt)
+    return {"summary": response.content}
+
 #Build the graph
 #we tell it "every node in this graph reads and writes this state shape."
 #the tool you use to put the graph together. 
 # we tell it: add this step, connect it here. 
 builder = StateGraph(ResearchState)
 
-builder.add_node("plan", plan)
-builder.add_node("search", search)       
-builder.add_edge(START, "plan")   # entry
+builder.add_node("plan", plan) #entry
+builder.add_node("search", search) 
+builder.add_node("summarize", summarize)       
+builder.add_edge(START, "plan")  
 builder.add_edge("plan", "search")    # plan → search
+builder.add_edge("search", "summarize")         # search → summarize
 builder.add_edge("search", END)     # exit
 #Then compile() turns our plan into something you can actually run
 graph = builder.compile()
@@ -56,4 +74,4 @@ graph = builder.compile()
 # Run it directly to test
 if __name__ == "__main__":
     result = graph.invoke({"topic": "LangGraph agents"})
-    print(result)
+    print(result["summary"])
