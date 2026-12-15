@@ -18,6 +18,7 @@ class ResearchState(TypedDict):
     queries: list[str]
     results: list[dict]      # search results land here
     summary: str  
+    attempts: int            # How many times we've searched
 
 # A node: reads state, returns ONLY what it changes
 #plan takes the box, adds the queries, gives it back.
@@ -30,7 +31,8 @@ def plan(state: ResearchState) -> dict:
     prompt = f"Give 3 web search queries to research this topic. One per line, no numbers:\n{topic}"
     response = llm.invoke(prompt)  # ask Groq
     queries = [line.strip() for line in response.content.split("\n") if line.strip()]
-    return {"queries": queries}
+    attempts = state.get("attempts", 0) + 1 #Count attempts
+    return {"queries": queries, "attempts": attempts}
 
 #Tavily search
 def search(state: ResearchState) -> dict:
@@ -55,6 +57,17 @@ def summarize(state: ResearchState) -> dict:
     response = llm.invoke(prompt)
     return {"summary": response.content}
 
+#routing function
+def route_after_search(state: ResearchState) -> str:
+    attempts = state.get("attempts", 0)          # safe: defaults to 0 if missing
+    enough = len(state["results"]) >= 5   ## "if we have 5+ sources, that's enough to summarize"
+    maxed_out = attempts >= 2      # "never search more than 2 times"
+    print(f"[route] results={len(state['results'])} attempts={state['attempts']} -> "
+          f"{'summarize' if enough or maxed_out else 'plan (loop)'}")
+    if enough or maxed_out:
+        return "summarize"
+    return "plan"            # not enough -> loop back
+
 #Build the graph
 #we tell it "every node in this graph reads and writes this state shape."
 #the tool you use to put the graph together. 
@@ -66,7 +79,12 @@ builder.add_node("search", search)
 builder.add_node("summarize", summarize)       
 builder.add_edge(START, "plan")  
 builder.add_edge("plan", "search")    # plan → search
-builder.add_edge("search", "summarize")         # search → summarize
+#builder.add_edge("search", "summarize")         # search → summarize
+builder.add_conditional_edges(          #the decision point
+    "search",
+    route_after_search,
+    {"plan": "plan", "summarize": "summarize"},
+)
 builder.add_edge("search", END)     # exit
 #Then compile() turns our plan into something you can actually run
 graph = builder.compile()
