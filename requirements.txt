@@ -4,3 +4,5 @@ python-dotenv
 langgraph
 langchain-groq
 langchain-tavily
+sqlalchemy
+psycopg[binary]

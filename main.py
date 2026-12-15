@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
-from agent import graph          # bring in your compiled graph
+from agent import graph          # bring in our compiled graph
+from database import SessionLocal, ResearchSession
 
 app = FastAPI(title="ResearchBot")
 
@@ -16,4 +17,13 @@ def health():
 @app.post("/research")
 def research(request: ResearchRequest):
     result = graph.invoke({"topic": request.topic})
-    return {"topic": request.topic, "summary": result["summary"]}
+    summary = result["summary"]
+     # save to the database
+    db = SessionLocal() #open a db session (one transaction).
+    session = ResearchSession(topic=request.topic, summary=summary)
+    db.add(session) #stage a new row to insert. Like persist().
+    db.commit()
+    db.refresh(session)        # reload to get the db-generated id
+    db.close()
+
+    return {"id": session.id, "topic": request.topic, "summary": summary}
