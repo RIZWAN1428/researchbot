@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 from agent import graph          # bring in our compiled graph
-from database import SessionLocal, ResearchSession
+from database import SessionLocal, ResearchSession, Source
 
 app = FastAPI(title="ResearchBot")
 
@@ -24,6 +24,24 @@ def research(request: ResearchRequest):
     db.add(session) #stage a new row to insert. Like persist().
     db.commit()
     db.refresh(session)        # reload to get the db-generated id
+
+    # save each source, linked to this session
+    for r in result["results"]:
+        db.add(Source(
+            session_id=session.id,
+            url=r.get("url", ""),
+            #.get("url", "") = read the key, or use "" if it's missing (safe — Tavily results don't always have every field).
+            title=r.get("title", ""),
+            content=r.get("content", ""),
+        ))
+    db.commit()
+    session_id = session.id                 # capture BEFORE closing
+    source_count = len(result["results"])
     db.close()
 
-    return {"id": session.id, "topic": request.topic, "summary": summary}
+    return {
+        "id": session_id,
+        "topic": request.topic,
+        "sources_saved": source_count,
+        "summary": summary,
+    }

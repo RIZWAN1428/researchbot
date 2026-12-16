@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, Integer, String, Text, DateTime
 from sqlalchemy.orm import declarative_base, sessionmaker, Mapped, mapped_column
+from sqlalchemy import ForeignKey
 
 load_dotenv()
 
@@ -20,6 +21,17 @@ class ResearchSession(Base):
         DateTime, default=lambda: datetime.now(timezone.utc)
     )
 
+class Source(Base):
+    __tablename__ = "sources"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    #this column points to a row in research_sessions.
+    #  It's what links a source to its session. Same as a @ManyToOne join column.
+    session_id: Mapped[int] = mapped_column(ForeignKey("research_sessions.id"))
+    url: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    content: Mapped[str] = mapped_column(Text)
+    
 def create_tables():
     Base.metadata.create_all(engine)   #"create any of my tables that don't exist yet." Run once.
 
