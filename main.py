@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 from agent import graph, llm         # bring in our compiled graph
 from database import SessionLocal, ResearchSession, Source
+from fastapi.responses import FileResponse
+
 
 app = FastAPI(title="ResearchBot")
 
@@ -15,6 +17,11 @@ class FollowupRequest(BaseModel):
 @app.get("/")
 def health():
     return {"status": "ok", "service": "ResearchBot"}
+
+@app.get("/ui")
+def ui():
+    #FastAPI hands the browser our HTML page (instead of JSON).
+    return FileResponse("static/index.html")
 
 @app.post("/research")
 def research(request: ResearchRequest):

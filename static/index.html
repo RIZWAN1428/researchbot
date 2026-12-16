@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>ResearchBot</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 16px; }
+    h1 { margin-bottom: 4px; }
+    .row { display: flex; gap: 8px; margin: 20px 0; }
+    input { flex: 1; padding: 10px; font-size: 16px; }
+    button { padding: 10px 18px; font-size: 16px; cursor: pointer; }
+    #status { color: #666; }
+    #summary { margin-top: 24px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+  </style>
+</head>
+<body>
+  <h1>ResearchBot</h1>
+  <p>Enter a topic — the agent searches the web and writes a cited summary.</p>
+
+  <div class="row">
+    <input id="topic" placeholder="e.g. LangGraph agents" />
+    <button id="go">Research</button>
+  </div>
+
+  <div id="status"></div>
+  <div id="summary"></div>
+
+  <script>
+    const btn = document.getElementById("go");
+    const topic = document.getElementById("topic");
+    const status = document.getElementById("status");
+    const summary = document.getElementById("summary");
+
+    async function run() {
+      const t = topic.value.trim();
+      if (!t) return;
+      status.textContent = "Researching… this takes a few seconds.";
+      summary.innerHTML = "";
+      btn.disabled = true;
+      try {
+        const res = await fetch("/research", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ topic: t }),
+        });
+        const data = await res.json();
+        status.textContent = `Done — ${data.sources_saved} sources (session #${data.id})`;
+        summary.innerHTML = marked.parse(data.summary);
+      } catch (e) {
+        status.textContent = "Something went wrong: " + e;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    btn.addEventListener("click", run);
+    topic.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+  </script>
+</body>
+</html>
