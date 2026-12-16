@@ -17,3 +17,6 @@ connect the agent to FastAPI. Right now we run it from the terminal. We'll add a
 Until now our graph goes in a straight line. Now we let it decide: after searching, is the info enough? If yes → summarize. If no → go back and search again. To decide, we use a routing function — a function that looks at the state and returns the name of the next node. We also add a small counter so it can't loop forever.
 Now will install the database libraries and set the connection string. SQLAlchemy = the tool that lets Python talk to the database using objects instead of raw SQL. Same role as Hibernate/JPA in Spring — we define classes, it maps them to tables. psycopg = the actual Postgres driver underneath (like the JDBC driver).  now will define the first table and create it, by writing the database.py 
 Now that sessions save, let's also store the sources behind each summary — we'll need them for follow-up Q&A later. One research session has many sources. That's a one-to-many link (like @OneToMany in JPA), done with a foreign key.
+follow-up Q&A
+The payoff of saving sources: the user can now ask deeper questions about a past research run, and we answer from the stored sources — no new web search.
+for thi will update main.py 

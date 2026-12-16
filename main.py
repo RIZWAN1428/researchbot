@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
-from agent import graph          # bring in our compiled graph
+from agent import graph, llm         # bring in our compiled graph
 from database import SessionLocal, ResearchSession, Source
 
 app = FastAPI(title="ResearchBot")
@@ -9,6 +9,8 @@ app = FastAPI(title="ResearchBot")
 #BaseModel (Pydantic) = defines the shape of incoming data — like a DTO in Spring
 class ResearchRequest(BaseModel):
     topic: str
+class FollowupRequest(BaseModel):
+    question: str
 
 @app.get("/")
 def health():
@@ -44,4 +46,32 @@ def research(request: ResearchRequest):
         "topic": request.topic,
         "sources_saved": source_count,
         "summary": summary,
+    }
+
+@app.post("/research/{session_id}/ask")
+def ask(session_id: int, request: FollowupRequest):
+    db = SessionLocal()
+    #Get all sources where session_id matches." Same as a repository/JPQL query.
+    sources = db.query(Source).filter(Source.session_id == session_id).all()
+    db.close()
+
+    if not sources:
+        return {"error": "No research found for that id."}
+
+    # rebuild context from the SAVED sources
+    context = ""
+    for s in sources:
+        context += f"Source: {s.url}\n{s.content}\n\n"
+
+    prompt = (
+        f"Answer the question using only the research below.\n\n"
+        f"Question: {request.question}\n\n"
+        f"Research:\n{context}"
+    )
+    answer = llm.invoke(prompt).content
+
+    return {
+        "session_id": session_id,
+        "question": request.question,
+        "answer": answer,
     }
