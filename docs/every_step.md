@@ -19,4 +19,5 @@ Now will install the database libraries and set the connection string. SQLAlchem
 Now that sessions save, let's also store the sources behind each summary — we'll need them for follow-up Q&A later. One research session has many sources. That's a one-to-many link (like @OneToMany in JPA), done with a foreign key.
 follow-up Q&A
 The payoff of saving sources: the user can now ask deeper questions about a past research run, and we answer from the stored sources — no new web search.
-for thi will update main.py ...now add the frontend part for that i write index.html in static folder. then add in main.py ui api.
+for thi will update main.py ...now add the frontend part for that i write index.html in static folder. then add in main.py ui api. 
+Now will build RAGAS evaluation.

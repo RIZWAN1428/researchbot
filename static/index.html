@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <title>ResearchBot</title>
@@ -13,6 +12,8 @@
     button { padding: 10px 18px; font-size: 16px; cursor: pointer; }
     #status { color: #666; }
     #summary { margin-top: 24px; }
+    #followup { display: none; margin-top: 32px; border-top: 1px solid #ddd; padding-top: 16px; }
+    #answer { margin-top: 16px; }
     table { border-collapse: collapse; width: 100%; table-layout: fixed; }
     th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; vertical-align: top; word-break: break-word; }
   </style>
@@ -29,18 +30,35 @@
   <div id="status"></div>
   <div id="summary"></div>
 
+  <div id="followup">
+    <h3>Ask a follow-up</h3>
+    <div class="row">
+      <input id="question" placeholder="Ask about this research…" />
+      <button id="ask">Ask</button>
+    </div>
+    <div id="answer"></div>
+  </div>
+
   <script>
-    const btn = document.getElementById("go");
+    let sessionId = null;
+
+    const goBtn = document.getElementById("go");
     const topic = document.getElementById("topic");
     const status = document.getElementById("status");
     const summary = document.getElementById("summary");
+    const followup = document.getElementById("followup");
+    const askBtn = document.getElementById("ask");
+    const question = document.getElementById("question");
+    const answer = document.getElementById("answer");
 
     async function run() {
       const t = topic.value.trim();
       if (!t) return;
       status.textContent = "Researching… this takes a few seconds.";
       summary.innerHTML = "";
-      btn.disabled = true;
+      answer.innerHTML = "";
+      followup.style.display = "none";
+      goBtn.disabled = true;
       try {
         const res = await fetch("/research", {
           method: "POST",
@@ -48,17 +66,41 @@
           body: JSON.stringify({ topic: t }),
         });
         const data = await res.json();
+        sessionId = data.id;                         // remember this session
         status.textContent = `Done — ${data.sources_saved} sources (session #${data.id})`;
         summary.innerHTML = marked.parse(data.summary);
+        followup.style.display = "block";            // reveal the Q&A box
       } catch (e) {
         status.textContent = "Something went wrong: " + e;
       } finally {
-        btn.disabled = false;
+        goBtn.disabled = false;
       }
     }
 
-    btn.addEventListener("click", run);
+    async function askFollowup() {
+      const q = question.value.trim();
+      if (!q || !sessionId) return;
+      answer.textContent = "Thinking…";
+      askBtn.disabled = true;
+      try {
+        const res = await fetch(`/research/${sessionId}/ask`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: q }),
+        });
+        const data = await res.json();
+        answer.innerHTML = marked.parse(data.answer || data.error || "");
+      } catch (e) {
+        answer.textContent = "Something went wrong: " + e;
+      } finally {
+        askBtn.disabled = false;
+      }
+    }
+
+    goBtn.addEventListener("click", run);
     topic.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+    askBtn.addEventListener("click", askFollowup);
+    question.addEventListener("keydown", (e) => { if (e.key === "Enter") askFollowup(); });
   </script>
 </body>
 </html>

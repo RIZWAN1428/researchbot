@@ -6,3 +6,6 @@ langchain-groq
 langchain-tavily
 sqlalchemy
 psycopg[binary]
+ragas
+sentence-transformers
+langchain-huggingface
