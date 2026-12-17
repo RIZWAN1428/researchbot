@@ -7,11 +7,14 @@ from ragas import evaluate, EvaluationDataset
 from ragas.metrics import Faithfulness, ResponseRelevancy
 from ragas.llms import LangchainLLMWrapper
 from ragas.embeddings import LangchainEmbeddingsWrapper
+from langchain_groq import ChatGroq
 
 
 load_dotenv()
 
-SESSION_ID = 3   
+SESSION_ID = 3  
+judge_model = ChatGroq(model="openai/gpt-oss-20b", max_tokens=8000,reasoning_effort="low")
+judge_llm = LangchainLLMWrapper(judge_model) 
 
 # 1. pull the saved research from Postgres
 db = SessionLocal()
@@ -34,14 +37,14 @@ dataset = EvaluationDataset.from_list([
 ])
 
 # 3. judge LLM (Groq) + embeddings (MiniLM)
-judge_llm = LangchainLLMWrapper(llm)
+judge_llm = LangchainLLMWrapper(judge_model)
 embeddings = LangchainEmbeddingsWrapper(
     HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 )
 
 metrics = [
     Faithfulness(llm=judge_llm),
-    ResponseRelevancy(llm=judge_llm, embeddings=embeddings),
+    ResponseRelevancy(llm=judge_llm, embeddings=embeddings, strictness=1),
 ]
 
 # 4. run
