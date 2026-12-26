@@ -22,13 +22,13 @@ shared state object:
    queries.
 2. **search** — runs each query through Tavily, which returns the actual page
    text, not just links.
-3. **decide** — a conditional step: if there aren't enough sources yet (and it
-   hasn't already tried too many times), it loops back to search again;
-   otherwise it moves on.
+3. **decide** — a conditional step: if there are fewer than 5 sources, it loops
+   back to **plan** for new search queries. It searches at most 2 times, so it
+   can't loop forever.
 4. **summarize** — hands all the collected sources to Groq and asks for a clean,
    structured summary with the source URL cited after each claim.
 
-Flow: `plan → search → (loop back or) → summarize`.
+Flow: `plan → search → (back to plan, or) → summarize`.
 
 Every run is saved to PostgreSQL — the session (topic + summary) and all its
 sources. A separate endpoint lets you ask follow-up questions against a saved
@@ -37,12 +37,13 @@ session's sources.
 ### API endpoints
 
 - `GET /` — health check
+- `GET /ui` — the web page: enter a topic, read the summary, ask follow-ups
 - `POST /research` — run a full research pass on a topic; returns the summary
   and saves everything to the db
 - `POST /research/{session_id}/ask` — ask a follow-up question about a saved
   research session
 
-All testable in Swagger at `/docs`.
+The API is also testable in Swagger at `/docs`.
 
 ## Tech stack
 
@@ -51,8 +52,8 @@ All testable in Swagger at `/docs`.
 - **LLM:** Groq (via langchain-groq)
 - **Web search:** Tavily
 - **Database:** PostgreSQL + SQLAlchemy (runs in Docker)
-- **Evaluation:** RAGAS (planned — to measure how well the summary is grounded
-  in the sources)
+- **Frontend:** one plain HTML + JavaScript page, served by FastAPI
+- **Evaluation:** RAGAS, with Groq as the judge and MiniLM embeddings
 
 ## What works so far
 
@@ -64,11 +65,13 @@ All testable in Swagger at `/docs`.
 - Cited summaries returned through `POST /research`
 - Research sessions and their sources saved to PostgreSQL
 - Follow-up Q&A over a saved session (`POST /research/{id}/ask`)
+- A simple web frontend at `/ui`
+- RAGAS evaluation of a saved session (`evaluate.py`): faithfulness (is the
+  summary grounded in the sources?) and response relevancy (does it answer the
+  topic?)
 
 ## Still to come
 
-- A simple web frontend
-- RAGAS evaluation
 - Letting the LLM (instead of a fixed source count) decide when research is
   "enough"
 
@@ -92,4 +95,12 @@ python database.py
 uvicorn main:app --reload
 ```
 
-Then open http://127.0.0.1:8000/docs and try the `POST /research` endpoint.
+Then open http://127.0.0.1:8000/ui and enter a topic, or try the endpoints at
+http://127.0.0.1:8000/docs.
+
+To evaluate a saved research session, set `SESSION_ID` in `evaluate.py` to its
+id, then run:
+
+```bash
+python evaluate.py
+```
